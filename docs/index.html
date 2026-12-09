@@ -30,6 +30,42 @@
       </details>
     </section>
 
+    <section class="panel info-panel" aria-labelledby="chaos-blue-heading">
+      <p class="kicker">CHAOS BLUE</p>
+      <h2 id="chaos-blue-heading">Physical Entropy Meets Post-Quantum Security</h2>
+      <p class="info-lead">Chaos Blue is an experimental Jupiter's Ghost randomness project that mixes real-world physical noise with standard operating-system cryptography when generating and operating post-quantum keys. Standard OS randomness is always combined in, so security never weakens if a physical source goes offline.</p>
+
+      <h3 class="subhead">What contributes to Chaos Blue</h3>
+      <ul class="source-grid">
+        <li>
+          <strong>GuitaRNG instrument nodes</strong>
+          <span>Vibrations, pickup noise, and timing variations captured from ESP32-equipped guitars during rehearsals and live shows.</span>
+        </li>
+        <li>
+          <strong>Ambient pickup EMF and audio</strong>
+          <span>Passive guitar pickups and acoustic inputs sampling continuous room electromagnetic and background fluctuations.</span>
+        </li>
+        <li>
+          <strong>Dedicated hardware noise</strong>
+          <span>Local ESP32 microcontroller hardware randomness and sensor jitter.</span>
+        </li>
+        <li>
+          <strong>Radio and network environment</strong>
+          <span>Ambient Wi-Fi, Bluetooth, and Ethernet timing variations in the surrounding space.</span>
+        </li>
+        <li>
+          <strong>System hardware jitter</strong>
+          <span>Storage I/O timing and high-resolution CPU clock jitter.</span>
+        </li>
+        <li>
+          <strong>Operating-system CSPRNG</strong>
+          <span>Trusted kernel randomness cryptographically conditioned with every physical input as a non-weakening baseline.</span>
+        </li>
+      </ul>
+
+      <p class="info-note">Verification uses NIST Category 5 post-quantum signatures (ML-DSA-87 and SLH-DSA-SHAKE-256f) and SHA3-512 file digests compiled into WebAssembly. Only public key fingerprints are displayed; all private signing keys stay offline or isolated on the origin server.</p>
+    </section>
+
     <footer class="foot">
       <p>Hosted independently on GitHub Pages with pinned key IDs compiled into WebAssembly. <a href="https://jupitersghost.com" rel="noopener noreferrer">Back to jupitersghost.com</a></p>
     </footer>

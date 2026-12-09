@@ -110,7 +110,7 @@ async function runVerification() {
     if (report.ok) {
       badge.className = "badge is-ok";
       badge.textContent = "Post-quantum verified";
-      text.textContent = `All ${report.files_verified} live site files, Shiori's ML-DSA-87 signature, and Aoi's ML-DSA-87 + SLH-DSA-SHAKE-256f birth certificate matched pinned keys.`;
+      text.textContent = `All ${report.files_verified} live site files, the site ML-DSA-87 manifest signature, and the Chaos Blue ML-DSA-87 + SLH-DSA-SHAKE-256f root certificate matched pinned keys.`;
     } else {
       badge.className = "badge is-bad";
       badge.textContent = "Verification failed";
@@ -119,7 +119,7 @@ async function runVerification() {
 
     const signedAt = report.signed_at ? new Date(report.signed_at).toLocaleString() : "Unknown";
     const chaosLabel = report.entropy_mode === "hybrid-aoi+os-csprng"
-      ? "Active (Aoi physical entropy + OS randomness)"
+      ? "Active (physical guitar/hardware entropy + OS CSPRNG)"
       : (report.entropy_mode || "Unknown");
     meta.innerHTML = `
       <dt>Target site</dt><dd>${esc(report.site || "jupitersghost.com")}</dd>
@@ -127,7 +127,7 @@ async function runVerification() {
       <dt>Chaos Blue</dt><dd>${esc(chaosLabel)}</dd>
       <dt>Last signed</dt><dd>${esc(signedAt)}</dd>
       <dt>Pinned site key</dt><dd class="mono">${esc(report.shiori_fp)}</dd>
-      <dt>Pinned Aoi key</dt><dd class="mono">${esc(report.aoi_id)}</dd>
+      <dt>Chaos Blue root key</dt><dd class="mono">${esc(report.aoi_id)}</dd>
     `;
     meta.classList.remove("hidden");
 

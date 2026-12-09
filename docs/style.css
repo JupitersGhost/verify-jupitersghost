@@ -104,5 +104,42 @@ h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.1rem); letter-spacing: -
 .check-item strong.ok { color: var(--ok); }
 .check-item strong.bad { color: var(--bad); }
 .check-item span { color: var(--muted); }
+.info-panel { margin-top: 1.1rem; }
+.info-panel h2 { margin: 0 0 .55rem; font-size: 1.15rem; letter-spacing: -.01em; }
+.info-lead { margin: 0 0 1rem; color: var(--muted); font-size: .88rem; }
+.subhead {
+  margin: 0 0 .65rem;
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #b7c4df;
+}
+.source-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: .6rem;
+}
+.source-grid li {
+  padding: .65rem .75rem;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 2.5%);
+  border: 1px solid rgb(255 255 255 / 6%);
+  display: flex;
+  flex-direction: column;
+  gap: .22rem;
+}
+.source-grid strong { font-size: .84rem; color: var(--text); }
+.source-grid span { font-size: .8rem; color: var(--muted); line-height: 1.45; }
+.info-note {
+  margin: 0;
+  padding-top: .85rem;
+  border-top: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: .8rem;
+}
 .foot { margin-top: 1.2rem; font-size: .8rem; color: var(--muted); }
 .foot a { color: #a8c3ff; }
