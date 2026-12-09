@@ -11,7 +11,11 @@ use std::collections::BTreeMap;
 // Pinned out-of-band fingerprints baked into the independent WASM verifier.
 const PIN_SHIORI_MLDSA87_FP: &str = "11cb914a230de442f87ed540b07d4e50";
 const PIN_AOI_BUNDLE_ID: &str = "3f0d4ae6b6ec9677bebaa207de4362fc";
+const PIN_AOI_MLDSA87_FP: &str = "3f0d4ae6b6ec9677bebaa207de4362fc";
+const PIN_AOI_SLHDSA_FP: &str = "27a8e465abaf07ac0452dba3e29d8362";
 const PIN_AOI_KEM_FP: &str = "3d4a69a0fdc92e8ac4b0d73eebf860b4";
+const EXPECTED_SITE: &str = "jupitersghost.com";
+const REQUIRED_FILES: &[&str] = &["index.html", ".well-known/aoi-key.json"];
 const SLH_CTX: &[u8] = b"aoi/pqc/v2";
 
 #[derive(Deserialize)]
@@ -139,20 +143,29 @@ fn run_verification(input_bytes: &[u8]) -> VerifyReport {
     if aoi_bundle.format != "aoi-public-v2" {
         return fail(checks, format!("expected aoi-public-v2, got {}", aoi_bundle.format));
     }
-    if let Err(e) = verify_mldsa87(
+    let aoi_mldsa_pk_raw = match verify_mldsa87(
         &aoi_bundle.signer_public_hex,
         aoi_bundle.signed_json.as_bytes(),
         &aoi_bundle.signature_hex,
     ) {
-        checks.push(CheckRow { label: "Aoi ML-DSA-87".into(), ok: false, detail: e.clone() });
-        return fail(checks, e);
+        Ok(pk) => pk,
+        Err(e) => {
+            checks.push(CheckRow { label: "Chaos Blue ML-DSA-87".into(), ok: false, detail: e.clone() });
+            return fail(checks, e);
+        }
+    };
+    let aoi_mldsa_fp = short_sha3_fp(&aoi_mldsa_pk_raw);
+    if aoi_mldsa_fp != PIN_AOI_MLDSA87_FP {
+        let msg = format!("Chaos Blue ML-DSA-87 signing key pin mismatch ({aoi_mldsa_fp} != {PIN_AOI_MLDSA87_FP})");
+        checks.push(CheckRow { label: "Chaos Blue ML-DSA-87 Key Pin".into(), ok: false, detail: msg.clone() });
+        return fail(checks, msg);
     }
     let aoi_rec: serde_json::Value = match serde_json::from_str(&aoi_bundle.signed_json) {
         Ok(v) => v,
         Err(e) => return fail(checks, format!("parse Aoi signed_json: {e}")),
     };
     if aoi_rec["signer_public_hex"].as_str() != Some(aoi_bundle.signer_public_hex.as_str()) {
-        return fail(checks, "Aoi ML-DSA-87 signer mismatch".into());
+        return fail(checks, "Chaos Blue ML-DSA-87 signer mismatch".into());
     }
     let slh_pk_hex = match aoi_bundle.slh_dsa_public_hex.as_deref() {
         Some(v) => v,
@@ -163,12 +176,18 @@ fn run_verification(input_bytes: &[u8]) -> VerifyReport {
         None => return fail(checks, "missing SLH-DSA signature".into()),
     };
     if aoi_rec["slh_dsa_public_hex"].as_str() != Some(slh_pk_hex) {
-        return fail(checks, "Aoi SLH-DSA signer mismatch".into());
+        return fail(checks, "Chaos Blue SLH-DSA signer mismatch".into());
     }
     let pk_arr: [u8; slh_dsa_shake_256f::PK_LEN] = match hex::decode(slh_pk_hex).ok().and_then(|v| v.try_into().ok()) {
         Some(a) => a,
         None => return fail(checks, "invalid SLH-DSA public key length".into()),
     };
+    let aoi_slh_fp = short_sha3_fp(&pk_arr);
+    if aoi_slh_fp != PIN_AOI_SLHDSA_FP {
+        let msg = format!("Chaos Blue SLH-DSA-SHAKE-256f signing key pin mismatch ({aoi_slh_fp} != {PIN_AOI_SLHDSA_FP})");
+        checks.push(CheckRow { label: "Chaos Blue SLH-DSA Key Pin".into(), ok: false, detail: msg.clone() });
+        return fail(checks, msg);
+    }
     let sig_arr: [u8; slh_dsa_shake_256f::SIG_LEN] = match hex::decode(slh_sig_hex).ok().and_then(|v| v.try_into().ok()) {
         Some(a) => a,
         None => return fail(checks, "invalid SLH-DSA signature length".into()),
@@ -179,27 +198,27 @@ fn run_verification(input_bytes: &[u8]) -> VerifyReport {
     };
     if !slh_pk.verify(aoi_bundle.signed_json.as_bytes(), &sig_arr, SLH_CTX) {
         checks.push(CheckRow {
-            label: "Aoi SLH-DSA-SHAKE-256f".into(),
+            label: "Chaos Blue SLH-DSA-SHAKE-256f".into(),
             ok: false,
             detail: "hash-based signature verification failed".into(),
         });
-        return fail(checks, "Aoi SLH-DSA-SHAKE-256f verification failed".into());
+        return fail(checks, "Chaos Blue SLH-DSA-SHAKE-256f verification failed".into());
     }
     let aoi_id = aoi_rec["id"].as_str().unwrap_or("").to_string();
     let aoi_kem_raw = match hex::decode(aoi_rec["kem_public_hex"].as_str().unwrap_or("")) {
         Ok(b) => b,
-        Err(_) => return fail(checks, "invalid Aoi KEM public hex".into()),
+        Err(_) => return fail(checks, "invalid Chaos Blue KEM public hex".into()),
     };
     let aoi_kem_fp = short_sha3_fp(&aoi_kem_raw);
     if aoi_id != PIN_AOI_BUNDLE_ID || aoi_kem_fp != PIN_AOI_KEM_FP {
-        let msg = format!("Aoi pin mismatch (id={aoi_id}, kem={aoi_kem_fp})");
-        checks.push(CheckRow { label: "Aoi Pinned Identity".into(), ok: false, detail: msg.clone() });
+        let msg = format!("Chaos Blue root pin mismatch (id={aoi_id}, kem={aoi_kem_fp})");
+        checks.push(CheckRow { label: "Chaos Blue Pinned Identity".into(), ok: false, detail: msg.clone() });
         return fail(checks, msg);
     }
     checks.push(CheckRow {
-        label: "Aoi Birth Certificate".into(),
+        label: "Chaos Blue Root Certificate".into(),
         ok: true,
-        detail: format!("ML-DSA-87 + SLH-DSA-SHAKE-256f verified & pinned ({aoi_id})"),
+        detail: format!("ML-DSA-87 ({aoi_mldsa_fp}) + SLH-DSA-SHAKE-256f ({aoi_slh_fp}) verified & pinned"),
     });
 
     // 2. Verify Shiori ML-DSA-87 website manifest
@@ -235,14 +254,24 @@ fn run_verification(input_bytes: &[u8]) -> VerifyReport {
         Ok(r) => r,
         Err(e) => return fail(checks, format!("parse manifest signed_json: {e}")),
     };
+    if rec.site != EXPECTED_SITE {
+        return fail(checks, format!("unexpected manifest site {}", rec.site));
+    }
     if rec.signer_public_hex != man_bundle.signer_public_hex
         || rec.signer_fingerprint != shiori_fp
         || rec.aoi_kem_fingerprint != PIN_AOI_KEM_FP
     {
         return fail(checks, "manifest identity binding mismatch".into());
     }
+    for req in REQUIRED_FILES {
+        if !rec.files.contains_key(*req) {
+            let msg = format!("manifest missing required entry: {req}");
+            checks.push(CheckRow { label: "Required Manifest Entries".into(), ok: false, detail: msg.clone() });
+            return fail(checks, msg);
+        }
+    }
     checks.push(CheckRow {
-        label: "Shiori Site Manifest".into(),
+        label: "Site Manifest".into(),
         ok: true,
         detail: format!("ML-DSA-87 verified & pinned ({shiori_fp})"),
     });
@@ -252,6 +281,15 @@ fn run_verification(input_bytes: &[u8]) -> VerifyReport {
     let total_count = rec.files.len();
     let mut any_file_fail = false;
     for (rel, expected) in &rec.files {
+        if rel.starts_with('/') || rel.contains("..") {
+            any_file_fail = true;
+            checks.push(CheckRow {
+                label: rel.clone(),
+                ok: false,
+                detail: "unsafe manifest path".into(),
+            });
+            continue;
+        }
         let raw_bytes = if rel == ".well-known/aoi-key.json" {
             Some(aoi_bytes.clone())
         } else {
@@ -348,4 +386,64 @@ pub extern "C" fn verify_site_json(ptr: *const u8, len: usize) -> u64 {
     let out_ptr = out.as_mut_ptr() as u64;
     std::mem::forget(out);
     (out_ptr << 32) | out_len
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fips205::traits::KeyGen as SlhKeyGen;
+    use ml_dsa::{Keypair, MlDsa87, SigningKey};
+
+    #[test]
+    fn rejects_forged_aoi_cert_with_attacker_signing_keys() {
+        // Generate an attacker's own ML-DSA-87 and SLH-DSA-SHAKE-256f keypairs
+        let attacker_mldsa = SigningKey::<MlDsa87>::from_seed(&[0x5Au8; 32].into());
+        let attacker_mldsa_pk_hex = hex::encode(attacker_mldsa.verifying_key().encode().as_slice());
+
+        let (attacker_slh_pk, _attacker_slh_sk) =
+            slh_dsa_shake_256f::KG::keygen_from_seed(&[0x11u8; 32], &[0x22u8; 32], &[0x33u8; 32]);
+        let attacker_slh_pk_hex = hex::encode(attacker_slh_pk.into_bytes());
+
+        // Copy the real pinned bundle id into a forged signed_json
+        let forged_signed_json = serde_json::json!({
+            "id": PIN_AOI_BUNDLE_ID,
+            "signer_public_hex": attacker_mldsa_pk_hex,
+            "slh_dsa_public_hex": attacker_slh_pk_hex,
+            "kem_public_hex": "00".repeat(1568),
+        })
+        .to_string();
+
+        // Genuinely sign the forged record with the attacker's ML-DSA-87 key
+        let mldsa_sig = attacker_mldsa
+            .expanded_key()
+            .sign_deterministic(forged_signed_json.as_bytes(), &[])
+            .expect("attacker ML-DSA sign");
+
+        let forged_bundle = serde_json::json!({
+            "format": "aoi-public-v2",
+            "signed_json": forged_signed_json,
+            "signature_hex": hex::encode(mldsa_sig.encode().as_slice()),
+            "signer_public_hex": attacker_mldsa_pk_hex,
+            "slh_dsa_public_hex": attacker_slh_pk_hex,
+            "slh_dsa_signature_hex": "00".repeat(slh_dsa_shake_256f::SIG_LEN),
+        });
+        let input = serde_json::json!({
+            "aoi_key_b64": B64.encode(forged_bundle.to_string().as_bytes()),
+            "manifest_b64": B64.encode(b"{}"),
+            "files_b64": {},
+        });
+        let report = run_verification(input.to_string().as_bytes());
+        assert!(!report.ok, "forged Aoi certificate signed by attacker keys must be rejected");
+        let err = report.error.unwrap_or_default();
+        assert!(
+            err.contains("ML-DSA-87 signing key pin mismatch"),
+            "expected ML-DSA-87 signing key pin mismatch, got: {err}"
+        );
+    }
+
+    #[test]
+    fn required_files_include_index_and_aoi_key() {
+        assert!(REQUIRED_FILES.contains(&"index.html"));
+        assert!(REQUIRED_FILES.contains(&".well-known/aoi-key.json"));
+    }
 }
