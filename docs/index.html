@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Verify Integrity | Jupiter's Ghost</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <p class="kicker">JUPITER'S GHOST</p>
+      <h1>Independent Integrity Check</h1>
+      <p class="sub">This page runs separately from <strong>jupitersghost.com</strong> and checks its live post-quantum signatures and file hashes right in your browser.</p>
+    </header>
+
+    <section class="panel" aria-live="polite">
+      <div class="verdict-row">
+        <div id="verdict-badge" class="badge is-pending">Checking live site...</div>
+        <button type="button" id="recheck-btn" class="btn">Run check again</button>
+      </div>
+      <p id="verdict-text" class="verdict-text">Downloading live signature files and verifying with WebAssembly...</p>
+
+      <dl id="meta-grid" class="kv hidden"></dl>
+
+      <details id="checks-details" class="details" open>
+        <summary>Step-by-step verification checks</summary>
+        <ul id="check-list" class="check-list"></ul>
+      </details>
+    </section>
+
+    <footer class="foot">
+      <p>Hosted independently on GitHub Pages with pinned key IDs compiled into WebAssembly. <a href="https://jupitersghost.com" rel="noopener noreferrer">Back to jupitersghost.com</a></p>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
